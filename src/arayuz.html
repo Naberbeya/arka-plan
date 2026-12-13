@@ -1,0 +1,61 @@
+<!doctype html><html lang="tr"><meta charset="utf-8"><title>Arka Plan</title>
+<style>
+:root{--zemin:#f5f5f7;--yuzey:#fff;--yazi:#1d1d1f;--soluk:#6e6e73;--cizgi:#0000001a;--vurgu:#0066cc;--hata:#c5221f;color-scheme:light dark}
+@media(prefers-color-scheme:dark){:root{--zemin:#1c1c1e;--yuzey:#2a2a2d;--yazi:#f5f5f7;--soluk:#a1a1a6;--cizgi:#ffffff1f;--vurgu:#4da3ff;--hata:#ff7b72}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--zemin);color:var(--yazi);font:13px/1.45 -apple-system,system-ui,sans-serif;-webkit-user-select:none;user-select:none;cursor:default}
+button{font:inherit;color:inherit;border:1px solid var(--cizgi);background:var(--yuzey);border-radius:7px;padding:5px 11px;cursor:default}
+button:active{filter:brightness(.92)}button:focus-visible{outline:2px solid var(--vurgu);outline-offset:2px}
+button:disabled{opacity:.45}
+header{padding:44px 24px 20px;display:grid;grid-template-columns:1fr 1fr;gap:20px;max-width:820px;margin:auto}
+.yuva h2{font-size:13px;font-weight:600;margin:0 0 8px}
+.ekran{aspect-ratio:16/10;border-radius:12px;background:var(--yuzey) center/cover;border:1px solid var(--cizgi);display:grid;place-items:center;color:var(--soluk);text-align:center;padding:16px}
+.ekran.dolu{color:transparent}
+.alt{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;min-height:30px}
+.alt span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--soluk)}
+.cubuk{position:sticky;top:0;background:var(--zemin);padding:12px 24px;display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--cizgi);z-index:2}
+.cubuk h1{font-size:15px;margin:0;flex:1;font-weight:600}.cubuk small{color:var(--soluk);font-weight:400;font-size:12px;margin-left:6px}
+main{padding:20px 24px 70px;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:20px}
+.kart .resim{aspect-ratio:16/10;border-radius:10px;background:var(--yuzey) center/cover;border:1px solid var(--cizgi);position:relative;overflow:hidden}
+.kart .sure{position:absolute;right:8px;bottom:8px;background:#000b;color:#fff;border-radius:5px;padding:1px 6px;font-size:11px;font-variant-numeric:tabular-nums}
+.kart b{display:block;font-weight:500;margin-top:8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kart small{color:var(--soluk)}
+.kart .dugme{display:flex;gap:6px;margin-top:8px}.kart .dugme button{flex:1;padding:5px 4px}
+.bos{grid-column:1/-1;text-align:center;color:var(--soluk);padding:50px 20px}
+#bildirim{position:fixed;left:50%;bottom:20px;transform:translate(-50%,20px);background:var(--yazi);color:var(--zemin);padding:9px 16px;border-radius:9px;opacity:0;transition:.2s;pointer-events:none;max-width:80vw}
+#bildirim.acik{opacity:1;transform:translate(-50%,0)}#bildirim.hata{background:var(--hata);color:#fff}
+@media(prefers-color-scheme:dark){#bildirim.hata{color:#1c1c1e}}
+@media(prefers-reduced-motion:reduce){#bildirim{transition:none}}
+</style>
+<header>
+ <div class="yuva"><h2>Masaüstü</h2><div class="ekran" id="e-masaustu"></div><div class="alt"><span id="a-masaustu"></span><button id="k-masaustu">Kapat</button></div></div>
+ <div class="yuva"><h2>Kilit ekranı</h2><div class="ekran" id="e-kilit"></div><div class="alt"><span id="a-kilit"></span><button id="k-kilit">Kapat</button></div></div>
+</header>
+<div class="cubuk"><h1>İndirilen videolar<small id="not"></small></h1><button id="sec">Dosya seç…</button><button id="yenile">Yenile</button></div>
+<main id="liste"><div class="bos">Videolar aranıyor…</div></main>
+<div id="bildirim" role="status"></div>
+<script>
+const $=i=>document.getElementById(i),gonder=o=>window.ipc.postMessage(JSON.stringify(o));
+let mesgul=false,zaman;
+function mesgulYap(b){mesgul=b;document.querySelectorAll('.kart button,.alt button').forEach(x=>x.disabled=b)}
+function bildir(m,hata,kal){const b=$('bildirim');b.textContent=m;b.className='acik'+(hata?' hata':'');clearTimeout(zaman);if(!kal)zaman=setTimeout(()=>b.className='',hata?6000:2200)}
+function sure(s){if(s==null)return'';s=Math.round(s);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+function dugme(y,t,h){const b=document.createElement('button');b.textContent=t;b.disabled=mesgul;b.onclick=()=>{mesgulYap(true);bildir('Ayarlanıyor…',false,true);gonder({is:'uygula',hedef:h,yol:y})};return b}
+function kartYap(v){const k=document.createElement('div');k.className='kart';
+ const r=document.createElement('div');r.className='resim';if(v.resim)r.style.backgroundImage=`url("${v.resim}")`;
+ if(v.sn!=null){const s=document.createElement('span');s.className='sure';s.textContent=sure(v.sn);r.append(s)}
+ const b=document.createElement('b');b.textContent=v.ad;b.title=v.yol;
+ const m=document.createElement('small');m.textContent=`${v.klasor} · ${v.mb<10?v.mb.toFixed(1):Math.round(v.mb)} MB`;
+ const d=document.createElement('div');d.className='dugme';d.append(dugme(v.yol,'Masaüstü','masaustu'),dugme(v.yol,'Kilit','kilit'),dugme(v.yol,'İkisi','ikisi'));
+ k.append(r,b,m,d);return k}
+window.listeGeldi=j=>{const l=$('liste');l.replaceChildren(...j.videolar.map(kartYap));
+ $('not').textContent=j.uzun?`3 dakikadan uzun ${j.uzun} video gizli`:'';
+ if(!j.videolar.length)l.innerHTML='<div class="bos">İndirilenler, Masaüstü ve Filmler klasörlerinde kısa video yok.<br>Dosya seç ya da videoyu buraya sürükle.</div>'};
+window.kartEkle=v=>{const l=$('liste');l.querySelector('.bos')?.remove();l.prepend(kartYap(v));scrollTo({top:0});bildir('Listeye eklendi')};
+window.durumGeldi=d=>{for(const h of['masaustu','kilit']){const s=d[h],e=$('e-'+h);e.className='ekran'+(s?' dolu':'');e.style.backgroundImage=s?`url("${s.resim}")`:'';
+ e.textContent=s?'':'Aşağıdan bir video seç';$('a-'+h).textContent=s?s.ad:'Kapalı';$('k-'+h).style.visibility=s?'':'hidden'}};
+window.bitti=r=>{mesgulYap(false);bildir(r.mesaj,!r.ok)};
+for(const h of['masaustu','kilit'])$('k-'+h).onclick=()=>{mesgulYap(true);bildir('Kapatılıyor…',false,true);gonder({is:'kapat',hedef:h})};
+$('yenile').onclick=()=>gonder({is:'yenile'});$('sec').onclick=()=>gonder({is:'sec'});
+durumGeldi({});gonder({is:'yenile'});
+</script></html>
